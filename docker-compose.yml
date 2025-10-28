@@ -1,0 +1,41 @@
+version: '3.7'
+services:
+  mysql:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: fineract_tenants
+      MYSQL_USER: mifos
+      MYSQL_PASSWORD: mifospass
+    volumes:
+      - db_data:/var/lib/mysql
+
+  fineract:
+    image: apache/fineract:latest
+    restart: always
+    depends_on:
+      - mysql
+    environment:
+      - FINERACT_HIKARI_USERNAME=mifos
+      - FINERACT_HIKARI_PASSWORD=mifospass
+      - FINERACT_DEFAULT_TENANTDB_HOSTNAME=mysql
+      - FINERACT_DEFAULT_TENANTDB_PORT=3306
+      - FINERACT_DEFAULT_TENANTDB_NAME=fineract_tenants
+      - FINERACT_DEFAULT_TENANTDB_UID=mifos
+      - FINERACT_DEFAULT_TENANTDB_PWD=mifospass
+    ports:
+      - "8443:8443"
+
+  webapp:
+    image: openmf/web-app:latest
+    restart: always
+    depends_on:
+      - fineract
+    environment:
+      - FINERACT_API_URLS=http://fineract:8443/fineract-provider/api/v1
+    ports:
+      - "80:80"
+
+volumes:
+  db_data:
